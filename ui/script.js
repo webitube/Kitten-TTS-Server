@@ -75,6 +75,13 @@ document.addEventListener('DOMContentLoaded', async function () {
     const generationWarningModal = document.getElementById('generation-warning-modal');
     const generationWarningAcknowledgeBtn = document.getElementById('generation-warning-acknowledge');
     const hideGenerationWarningCheckbox = document.getElementById('hide-generation-warning-checkbox');
+    const autoplayToggle = document.getElementById('autoplay-toggle');
+
+    // Screen navigation DOM elements
+    const setupToggleBtn = document.getElementById('setup-toggle-btn');
+    const mainScreen = document.getElementById('main-screen');
+    const setupScreen = document.getElementById('setup-screen');
+    const backToMainBtn = document.getElementById('back-to-main-btn');
 
     // Model management DOM elements
     const modelSelect = document.getElementById('model-select');
@@ -93,6 +100,19 @@ document.addEventListener('DOMContentLoaded', async function () {
     const modelSwitchDetail = document.getElementById('model-switch-detail');
     const modelSwitchProgress = document.getElementById('model-switch-progress');
     const modelSwitchPct = document.getElementById('model-switch-pct');
+
+    // --- Screen Navigation ---
+    function showSetupScreen() {
+        if (mainScreen) mainScreen.classList.add('hidden');
+        if (setupScreen) setupScreen.classList.remove('hidden');
+        if (setupToggleBtn) setupToggleBtn.classList.add('active');
+    }
+
+    function showMainScreen() {
+        if (setupScreen) setupScreen.classList.add('hidden');
+        if (mainScreen) mainScreen.classList.remove('hidden');
+        if (setupToggleBtn) setupToggleBtn.classList.remove('active');
+    }
 
     // --- Utility Functions ---
     function showNotification(message, type = 'info', duration = 5000) {
@@ -168,6 +188,20 @@ document.addEventListener('DOMContentLoaded', async function () {
         });
     }
 
+    // --- Screen Navigation Listeners ---
+    if (setupToggleBtn) {
+        setupToggleBtn.addEventListener('click', () => {
+            if (setupScreen && !setupScreen.classList.contains('hidden')) {
+                showMainScreen();
+            } else {
+                showSetupScreen();
+            }
+        });
+    }
+    if (backToMainBtn) {
+        backToMainBtn.addEventListener('click', showMainScreen);
+    }
+
     // --- UI State Persistence ---
     async function saveCurrentUiState() {
         const stateToSave = {
@@ -175,6 +209,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             last_voice: currentVoice,
             last_chunk_size: chunkSizeSlider ? parseInt(chunkSizeSlider.value, 10) : 120,
             last_split_text_enabled: splitTextToggle ? splitTextToggle.checked : true,
+            autoplay_enabled: autoplayToggle ? autoplayToggle.checked : false,
             hide_generation_warning: hideGenerationWarning,
             theme: localStorage.getItem('uiTheme') || 'dark'
         };
@@ -505,6 +540,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
 
         if (splitTextToggle) splitTextToggle.checked = currentUiState.last_split_text_enabled !== undefined ? currentUiState.last_split_text_enabled : true;
+        if (autoplayToggle) autoplayToggle.checked = currentUiState.autoplay_enabled !== undefined ? currentUiState.autoplay_enabled : false;
         if (chunkSizeSlider && currentUiState.last_chunk_size !== undefined) chunkSizeSlider.value = currentUiState.last_chunk_size;
         if (chunkSizeValue) chunkSizeValue.textContent = chunkSizeSlider ? chunkSizeSlider.value : '120';
         toggleChunkControlsVisibility();
@@ -526,6 +562,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (textArea) textArea.addEventListener('input', () => { if (charCount) charCount.textContent = textArea.value.length; debouncedSaveState(); });
         if (voiceSelect) voiceSelect.addEventListener('change', () => { currentVoice = voiceSelect.value; debouncedSaveState(); });
         if (splitTextToggle) splitTextToggle.addEventListener('change', () => { toggleChunkControlsVisibility(); debouncedSaveState(); });
+        if (autoplayToggle) autoplayToggle.addEventListener('change', debouncedSaveState);
         if (chunkSizeSlider) {
             chunkSizeSlider.addEventListener('input', () => { if (chunkSizeValue) chunkSizeValue.textContent = chunkSizeSlider.value; });
             chunkSizeSlider.addEventListener('change', debouncedSaveState);
@@ -628,7 +665,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (splitTextToggle) toggleChunkControlsVisibility();
 
     // --- Audio Player (WaveSurfer) ---
-    function initializeWaveSurfer(audioUrl, resultDetails = {}) {
+    function initializeWaveSurfer(audioUrl, resultDetails = {}, autoplay = false) {
         if (wavesurfer) {
             wavesurfer.unAll();
             wavesurfer.destroy();
@@ -704,6 +741,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             if (audioDurationSpan) audioDurationSpan.textContent = formatTime(duration);
             if (playBtn) { playBtn.disabled = false; playBtn.innerHTML = playIconSVG; }
             if (downloadLink) { downloadLink.classList.remove('opacity-50', 'pointer-events-none'); downloadLink.setAttribute('aria-disabled', 'false'); }
+            if (autoplay) { wavesurfer.play(); }
         });
         wavesurfer.on('play', () => { if (playBtn) playBtn.innerHTML = pauseIconSVG; });
         wavesurfer.on('pause', () => { if (playBtn) playBtn.innerHTML = playIconSVG; });
@@ -767,7 +805,8 @@ document.addEventListener('DOMContentLoaded', async function () {
                 outputUrl: URL.createObjectURL(audioBlob), filename: filenameFromServer, genTime: genTime,
                 submittedVoice: jsonData.voice
             };
-            initializeWaveSurfer(resultDetails.outputUrl, resultDetails);
+            const shouldAutoplay = autoplayToggle ? autoplayToggle.checked : false;
+            initializeWaveSurfer(resultDetails.outputUrl, resultDetails, shouldAutoplay);
             showNotification('Audio generated successfully!', 'success');
         } catch (error) {
             console.error('TTS Generation Error:', error);

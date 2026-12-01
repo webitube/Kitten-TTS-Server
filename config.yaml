@@ -28,12 +28,13 @@ ui_state:
     a sea of troubles and by opposing end them. To die: to sleep; no more.
 
     '
-  last_voice: Bruno
+  last_voice: Hugo
   last_chunk_size: 200
   last_split_text_enabled: true
   hide_chunk_warning: false
   hide_generation_warning: true
   theme: dark
+  autoplay_enabled: true
 ui:
   title: Kitten TTS Server
   show_language_select: true

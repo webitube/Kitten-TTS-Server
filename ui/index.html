@@ -33,6 +33,13 @@
                             </span>
                         </div>
                         <a href="/docs" target="_blank" class="nav-link">API Docs</a>
+                        <button id="setup-toggle-btn" type="button" class="theme-switch-button" title="Setup">
+                            <span class="sr-only">Setup</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </button>
                         <button id="theme-toggle-btn" type="button" class="theme-switch-button"
                             title="Toggle light/dark mode">
                             <span class="sr-only">Toggle theme</span>
@@ -57,6 +64,8 @@
 
         <!-- Main Content Area -->
         <main>
+            <!-- Main Generator Screen -->
+            <div id="main-screen">
             <div class="mx-auto max-w-7xl px-4 py-1 sm:px-6 lg:px-8">
 
                 <div id="notification-area" class="mb-6 space-y-3"></div>
@@ -115,6 +124,12 @@
                                     </svg>
                                     Generate Speech
                                 </button>
+                                <label for="autoplay-toggle"
+                                    class="flex items-center cursor-pointer text-sm label-base select-none">
+                                    <input type="checkbox" id="autoplay-toggle" name="autoplay"
+                                        class="mr-2 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:focus:ring-offset-slate-800 dark:checked:bg-indigo-500 dark:checked:border-indigo-500">
+                                    Autoplay
+                                </label>
                                 <label for="split-text-toggle"
                                     class="flex items-center cursor-pointer text-sm label-base select-none">
                                     <input type="checkbox" id="split-text-toggle" name="split_text"
@@ -151,7 +166,45 @@
                                         Loading presets...</p>
                                 </div>
                             </div>
+                        </div>
+                    </form>
+                </div>
 
+                <div id="audio-player-container" class="mt-8"></div>
+
+                <div class="mt-10">
+                    <h2 class="card-header mb-4 text-base font-semibold">Tips & Tricks</h2>
+                    <div class="card-base">
+                        <div class="p-6 sm:p-8">
+                            <ul class="list-disc space-y-2.5 pl-5 text-sm text-slate-700 dark:text-slate-300">
+                                <li>For **Audiobooks**, use **MP3** format, enable **Split text**, and set a chunk size
+                                    of ~250-500.</li>
+                                <li>**KittenTTS** provides 8 high-quality voices: 4 male and 4 female expressions.</li>
+                                <li>The model is ultra-lightweight (&lt;25MB) and runs efficiently on both CPU and GPU.
+                                </li>
+                                <li>Experiment with **Speed** to adjust playback rate (0.25x to 4.0x).</li>
+                                <li>Check the <code class="code-inline">/docs</code> endpoint for API details.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            </div>
+
+            <!-- Setup Screen -->
+            <div id="setup-screen" class="hidden">
+                <div class="mx-auto max-w-7xl px-4 py-1 sm:px-6 lg:px-8">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-semibold label-base">Setup</h2>
+                        <button id="back-to-main-btn" type="button" class="btn-secondary">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 mr-1.5 inline-block">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                            </svg>
+                            Back to Generator
+                        </button>
+                    </div>
+                    <div class="card-base">
+                        <div class="p-6 sm:p-8">
                             <div class="mb-6">
                                 <details class="group" open>
                                     <summary class="list-none flex cursor-pointer items-center group">
@@ -276,33 +329,14 @@
                                     </div>
                                 </details>
                             </div>
-                        </div>
 
-                        <div class="card-footer">
-                            <button id="reset-settings-btn" type="button" class="btn-settings">Reset All
-                                Settings</button>
-                            <div class="text-xs text-slate-500 dark:text-slate-400 ml-2">
-                                Resets settings to their defaults.
+                            <div class="flex items-center gap-2 pt-4 border-t border-slate-200 dark:border-slate-700">
+                                <button id="reset-settings-btn" type="button" class="btn-settings">Reset All
+                                    Settings</button>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">
+                                    Resets settings to their defaults.
+                                </div>
                             </div>
-                        </div>
-                    </form>
-                </div>
-
-                <div id="audio-player-container" class="mt-8"></div>
-
-                <div class="mt-10">
-                    <h2 class="card-header mb-4 text-base font-semibold">Tips & Tricks</h2>
-                    <div class="card-base">
-                        <div class="p-6 sm:p-8">
-                            <ul class="list-disc space-y-2.5 pl-5 text-sm text-slate-700 dark:text-slate-300">
-                                <li>For **Audiobooks**, use **MP3** format, enable **Split text**, and set a chunk size
-                                    of ~250-500.</li>
-                                <li>**KittenTTS** provides 8 high-quality voices: 4 male and 4 female expressions.</li>
-                                <li>The model is ultra-lightweight (&lt;25MB) and runs efficiently on both CPU and GPU.
-                                </li>
-                                <li>Experiment with **Speed** to adjust playback rate (0.25x to 4.0x).</li>
-                                <li>Check the <code class="code-inline">/docs</code> endpoint for API details.</li>
-                            </ul>
                         </div>
                     </div>
                 </div>
