@@ -50,6 +50,9 @@ from config import (
     get_audio_sample_rate,
     get_full_config_for_template,
     get_audio_output_format,
+    get_trim_silence_enabled,
+    get_silence_threshold_db,
+    get_silence_padding_ms,
 )
 
 import engine  # TTS Engine interface
@@ -660,6 +663,19 @@ async def custom_tts_endpoint(
             status_code=500, detail=f"Audio concatenation error: {e_concat}"
         )
 
+    # Trim leading/trailing silence from the final audio
+    if get_trim_silence_enabled():
+        original_len = len(final_audio_np)
+        final_audio_np = utils.trim_lead_trail_silence(
+            audio_array=final_audio_np,
+            sample_rate=engine_output_sample_rate,
+            silence_threshold_db=get_silence_threshold_db(),
+            padding_ms=get_silence_padding_ms(),
+        )
+        if len(final_audio_np) < original_len:
+            trimmed_ms = (original_len - len(final_audio_np)) / engine_output_sample_rate * 1000
+            logger.info(f"Trimmed {trimmed_ms:.0f}ms of leading/trailing silence.")
+
     output_format_str = (
         request.output_format if request.output_format else get_audio_output_format()
     )
@@ -726,6 +742,19 @@ async def openai_speech_endpoint(request: OpenAISpeechRequest):
         # Ensure it's 1D
         if audio_np.ndim == 2:
             audio_np = audio_np.squeeze()
+
+        # Trim leading/trailing silence
+        if get_trim_silence_enabled():
+            original_len = len(audio_np)
+            audio_np = utils.trim_lead_trail_silence(
+                audio_array=audio_np,
+                sample_rate=sr,
+                silence_threshold_db=get_silence_threshold_db(),
+                padding_ms=get_silence_padding_ms(),
+            )
+            if len(audio_np) < original_len:
+                trimmed_ms = (original_len - len(audio_np)) / sr * 1000
+                logger.info(f"Trimmed {trimmed_ms:.0f}ms of leading/trailing silence.")
 
         # Encode the audio to the requested format
         encoded_audio = utils.encode_audio(

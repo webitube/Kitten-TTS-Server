@@ -22,13 +22,16 @@ generation_defaults:
 audio_output:
   format: wav
   sample_rate: 24000
+  trim_silence: true
+  silence_threshold_db: -40.0
+  silence_padding_ms: 50
 ui_state:
   last_text: 'The Azra Gambit
 
-    Colonial mars is being mined by corporations who take leases on indentured labourers.'
+    Colonial mars is being mined by corporations who take leases on indentured labourers. '
   last_voice: Kiki
   last_chunk_size: 400
-  last_split_text_enabled: false
+  last_split_text_enabled: true
   hide_chunk_warning: false
   hide_generation_warning: true
   theme: dark

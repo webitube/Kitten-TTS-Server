@@ -628,6 +628,10 @@ def trim_lead_trail_silence(
         return audio_array
 
     try:
+        # Ensure 1D array (handle batch dimension if present)
+        if audio_array.ndim == 2:
+            audio_array = audio_array.squeeze()
+
         if not LIBROSA_AVAILABLE:
             logger.warning("Librosa not available, skipping silence trimming.")
             return audio_array

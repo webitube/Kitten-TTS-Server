@@ -66,6 +66,9 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "audio_output": {  # Settings related to the format of generated audio.
         "format": "wav",  # Output audio format (e.g., 'wav', 'mp3').
         "sample_rate": 24000,  # Sample rate of the output audio in Hz.
+        "trim_silence": True,  # Whether to trim leading/trailing silence from output.
+        "silence_threshold_db": -40.0,  # Silence threshold in dBFS for trimming.
+        "silence_padding_ms": 50,  # Padding to keep at start/end after trimming (ms).
     },
     "ui_state": {  # Stores user interface preferences and last-used values.
         "last_text": "",  # Last text entered by the user.
@@ -756,6 +759,30 @@ def get_audio_sample_rate() -> int:
     return config_manager.get_int(
         "audio_output.sample_rate",
         _get_default_from_structure("audio_output.sample_rate"),
+    )
+
+
+def get_trim_silence_enabled() -> bool:
+    """Returns whether leading/trailing silence trimming is enabled."""
+    return config_manager.get_bool(
+        "audio_output.trim_silence",
+        _get_default_from_structure("audio_output.trim_silence"),
+    )
+
+
+def get_silence_threshold_db() -> float:
+    """Returns the silence threshold in dBFS for trimming."""
+    return config_manager.get_float(
+        "audio_output.silence_threshold_db",
+        _get_default_from_structure("audio_output.silence_threshold_db"),
+    )
+
+
+def get_silence_padding_ms() -> int:
+    """Returns the padding to keep at start/end after trimming (ms)."""
+    return config_manager.get_int(
+        "audio_output.silence_padding_ms",
+        _get_default_from_structure("audio_output.silence_padding_ms"),
     )
 
 
