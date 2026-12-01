@@ -10,3 +10,4 @@ config.yaml.tmp
 config.yaml.bak
 .venv/
 ffmpeg/
+ffmpeg.exe

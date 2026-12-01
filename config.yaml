@@ -9,7 +9,7 @@ server:
   log_file_max_size_mb: 10
   log_file_backup_count: 5
 model:
-  repo_id: kitten-mini-0.8
+  repo_id: kitten-nano-0.8-int8
 tts_engine:
   device: cuda
 paths:
@@ -26,10 +26,8 @@ audio_output:
   silence_threshold_db: -40
   silence_padding_ms: 25
 ui_state:
-  last_text: 'The Azra Gambit
-
-    Colonial mars is being mined by corporations who take leases on indentured labourers. '
-  last_voice: Kiki
+  last_text: Thank you! It's working now. I can start my application! Thank you again!
+  last_voice: Bruno
   last_chunk_size: 400
   last_split_text_enabled: true
   hide_chunk_warning: false
