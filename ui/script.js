@@ -26,6 +26,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     let selectedModelSelector = '';
     let modelSwitchPollTimer = null;
 
+    // Generation history state
+    let generationHistory = [];
+    let currentHistoryIndex = -1;
+    const HISTORY_STORAGE_KEY = 'kitten_tts_generation_history';
+    const MAX_HISTORY_ENTRIES = 50;
+
     const IS_LOCAL_FILE = window.location.protocol === 'file:';
     const API_BASE_URL = IS_LOCAL_FILE ? 'http://localhost:8005' : '';
 
@@ -78,10 +84,19 @@ document.addEventListener('DOMContentLoaded', async function () {
     const autoplayToggle = document.getElementById('autoplay-toggle');
 
     // Screen navigation DOM elements
+    const homeToggleBtn = document.getElementById('home-toggle-btn');
     const setupToggleBtn = document.getElementById('setup-toggle-btn');
     const mainScreen = document.getElementById('main-screen');
     const setupScreen = document.getElementById('setup-screen');
     const backToMainBtn = document.getElementById('back-to-main-btn');
+
+    // Generation history DOM elements
+    const generationHistorySection = document.getElementById('generation-history-section');
+    const historyPrevBtn = document.getElementById('history-prev-btn');
+    const historyNextBtn = document.getElementById('history-next-btn');
+    const historyCounter = document.getElementById('history-counter');
+    const historyDownloadBtn = document.getElementById('history-download-btn');
+    const historyClearBtn = document.getElementById('history-clear-btn');
 
     // Model management DOM elements
     const modelSelect = document.getElementById('model-select');
@@ -105,13 +120,15 @@ document.addEventListener('DOMContentLoaded', async function () {
     function showSetupScreen() {
         if (mainScreen) mainScreen.classList.add('hidden');
         if (setupScreen) setupScreen.classList.remove('hidden');
-        if (setupToggleBtn) setupToggleBtn.classList.add('active');
+        if (setupToggleBtn) setupToggleBtn.disabled = true;
+        if (homeToggleBtn) homeToggleBtn.disabled = false;
     }
 
     function showMainScreen() {
         if (setupScreen) setupScreen.classList.add('hidden');
         if (mainScreen) mainScreen.classList.remove('hidden');
-        if (setupToggleBtn) setupToggleBtn.classList.remove('active');
+        if (setupToggleBtn) setupToggleBtn.disabled = false;
+        if (homeToggleBtn) homeToggleBtn.disabled = true;
     }
 
     // --- Utility Functions ---
@@ -189,17 +206,33 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     // --- Screen Navigation Listeners ---
+    if (homeToggleBtn) {
+        homeToggleBtn.addEventListener('click', showMainScreen);
+    }
     if (setupToggleBtn) {
-        setupToggleBtn.addEventListener('click', () => {
-            if (setupScreen && !setupScreen.classList.contains('hidden')) {
-                showMainScreen();
-            } else {
-                showSetupScreen();
-            }
-        });
+        setupToggleBtn.addEventListener('click', showSetupScreen);
     }
     if (backToMainBtn) {
         backToMainBtn.addEventListener('click', showMainScreen);
+    }
+
+    // --- Generation History Listeners ---
+    if (historyPrevBtn) {
+        historyPrevBtn.addEventListener('click', () => navigateHistory(-1));
+    }
+    if (historyNextBtn) {
+        historyNextBtn.addEventListener('click', () => navigateHistory(1));
+    }
+    if (historyClearBtn) {
+        historyClearBtn.addEventListener('click', () => {
+            if (generationHistory.length === 0) return;
+            if (confirm('Clear all generation history? This cannot be undone.')) {
+                clearGenerationHistory();
+            }
+        });
+    }
+    if (historyDownloadBtn) {
+        historyDownloadBtn.addEventListener('click', downloadGenerationHistory);
     }
 
     // --- UI State Persistence ---
@@ -494,6 +527,10 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (initialGenResult && initialGenResult.outputUrl) {
             initializeWaveSurfer(initialGenResult.outputUrl, initialGenResult);
         }
+
+        // Load generation history
+        loadGenerationHistory();
+        updateHistoryUI();
     }
 
     async function fetchInitialData() {
@@ -763,6 +800,160 @@ document.addEventListener('DOMContentLoaded', async function () {
         setTimeout(() => audioPlayerContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 150);
     }
 
+    // --- Generation History ---
+    function loadGenerationHistory() {
+        try {
+            const stored = localStorage.getItem(HISTORY_STORAGE_KEY);
+            if (stored) {
+                generationHistory = JSON.parse(stored);
+                if (!Array.isArray(generationHistory)) generationHistory = [];
+            }
+        } catch (e) {
+            console.error('Failed to load generation history:', e);
+            generationHistory = [];
+        }
+    }
+
+    function saveGenerationHistory() {
+        try {
+            localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(generationHistory));
+        } catch (e) {
+            console.error('Failed to save generation history:', e);
+            showNotification('Warning: Could not save generation history (storage may be full).', 'warning');
+        }
+    }
+
+    function addToGenerationHistory(config, audioBlob, filename, genTime) {
+        const entry = {
+            id: Date.now(),
+            timestamp: new Date().toISOString(),
+            config: { ...config },
+            audioDataUrl: null,
+            filename: filename || 'kitten_tts_output.wav',
+            genTime: genTime || '0.00'
+        };
+
+        // Convert blob to data URL for persistence
+        new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(audioBlob);
+        })
+            .then(dataUrl => {
+                entry.audioDataUrl = dataUrl;
+                generationHistory.push(entry);
+                if (generationHistory.length > MAX_HISTORY_ENTRIES) {
+                    generationHistory = generationHistory.slice(-MAX_HISTORY_ENTRIES);
+                }
+                currentHistoryIndex = generationHistory.length - 1;
+                saveGenerationHistory();
+                updateHistoryUI();
+            })
+            .catch(err => {
+                console.error('Failed to convert audio to data URL:', err);
+                generationHistory.push(entry);
+                if (generationHistory.length > MAX_HISTORY_ENTRIES) {
+                    generationHistory = generationHistory.slice(-MAX_HISTORY_ENTRIES);
+                }
+                currentHistoryIndex = generationHistory.length - 1;
+                saveGenerationHistory();
+                updateHistoryUI();
+            });
+    }
+
+    function updateHistoryUI() {
+        if (!generationHistorySection) return;
+        if (generationHistory.length === 0) {
+            generationHistorySection.classList.add('hidden');
+            return;
+        }
+        generationHistorySection.classList.remove('hidden');
+        if (historyCounter) {
+            historyCounter.textContent = `${currentHistoryIndex + 1} of ${generationHistory.length}`;
+        }
+        if (historyPrevBtn) historyPrevBtn.disabled = currentHistoryIndex <= 0;
+        if (historyNextBtn) historyNextBtn.disabled = currentHistoryIndex >= generationHistory.length - 1;
+    }
+
+    function loadHistoryEntry(index) {
+        if (index < 0 || index >= generationHistory.length) return;
+        const entry = generationHistory[index];
+        if (!entry) return;
+
+        // Load config into form
+        if (entry.config) {
+            const cfg = entry.config;
+            if (textArea && cfg.text !== undefined) {
+                textArea.value = cfg.text;
+                if (charCount) charCount.textContent = cfg.text.length;
+            }
+            if (voiceSelect && cfg.voice) {
+                voiceSelect.value = cfg.voice;
+                currentVoice = cfg.voice;
+            }
+            if (speedSlider && cfg.speed !== undefined) {
+                speedSlider.value = cfg.speed;
+                if (speedValueDisplay) speedValueDisplay.textContent = cfg.speed;
+            }
+            if (languageSelect && cfg.language) languageSelect.value = cfg.language;
+            if (splitTextToggle && cfg.split_text !== undefined) splitTextToggle.checked = cfg.split_text;
+            if (chunkSizeSlider && cfg.chunk_size !== undefined) {
+                chunkSizeSlider.value = cfg.chunk_size;
+                if (chunkSizeValue) chunkSizeValue.textContent = cfg.chunk_size;
+            }
+            toggleChunkControlsVisibility();
+        }
+
+        // Load audio
+        if (entry.audioDataUrl) {
+            initializeWaveSurfer(entry.audioDataUrl, {
+                filename: entry.filename,
+                genTime: entry.genTime,
+                submittedVoice: entry.config?.voice
+            }, false);
+        }
+
+        currentHistoryIndex = index;
+        updateHistoryUI();
+    }
+
+    function navigateHistory(direction) {
+        const newIndex = currentHistoryIndex + direction;
+        if (newIndex >= 0 && newIndex < generationHistory.length) {
+            loadHistoryEntry(newIndex);
+        }
+    }
+
+    function clearGenerationHistory() {
+        generationHistory = [];
+        currentHistoryIndex = -1;
+        saveGenerationHistory();
+        updateHistoryUI();
+        showNotification('Generation history cleared.', 'info');
+    }
+
+    function downloadGenerationHistory() {
+        if (generationHistory.length === 0) {
+            showNotification('No generation history to download.', 'warning');
+            return;
+        }
+        const exportData = {
+            exported_at: new Date().toISOString(),
+            count: generationHistory.length,
+            entries: generationHistory
+        };
+        const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kitten_tts_history_${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
     // --- TTS Generation Logic ---
     function getTTSFormData() {
         // Always read voice from dropdown directly to avoid stale currentVoice
@@ -807,6 +998,14 @@ document.addEventListener('DOMContentLoaded', async function () {
             };
             const shouldAutoplay = autoplayToggle ? autoplayToggle.checked : false;
             initializeWaveSurfer(resultDetails.outputUrl, resultDetails, shouldAutoplay);
+            // Enrich config with server-side metadata for history
+            const historyConfig = {
+                ...jsonData,
+                model: currentModelInfo?.display_name || currentModelInfo?.selector || currentConfig?.model?.repo_id || 'unknown',
+                sample_rate: currentConfig?.audio_output?.sample_rate || null,
+                tts_device: currentConfig?.tts_engine?.device || currentModelInfo?.device || 'unknown'
+            };
+            addToGenerationHistory(historyConfig, audioBlob, filenameFromServer, genTime);
             showNotification('Audio generated successfully!', 'success');
         } catch (error) {
             console.error('TTS Generation Error:', error);
