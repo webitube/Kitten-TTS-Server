@@ -439,7 +439,7 @@ If `CUDA available:` prints `True`, your GPU setup is working correctly
 1.  Copy the entire plain text of your book or chapter.
 2.  Paste it into the text area.
 3.  Ensure **"Split text into chunks"** is enabled.
-4.  Set a **Chunk Size** between 300 and 500 characters for natural pauses.
+4.  Set a **Chunk Size** between 50 and 400 characters for natural pauses (the model has a 512-token limit, so 400 is the safe maximum).
 5.  Click **"Generate Speech"**. The server will process the entire text and stitch the audio together seamlessly.
 6.  Download your complete audiobook file.
 
@@ -463,6 +463,13 @@ This endpoint offers the most control.
       "chunk_size": 300
     }
     ```
+*   **Parameters:**
+    *   `text` (required): Text to synthesize.
+    *   `voice` (required): Voice identifier (e.g., `Bruno`, `Kiki`, or internal keys like `expr-voice-5-m`).
+    *   `output_format`: `wav`, `mp3`, or `opus` (default: `wav`).
+    *   `split_text`: Whether to split long text into chunks (default: `true`).
+    *   `chunk_size`: Target character length per chunk when splitting (50–400, default: 120). The model has a hard 512-token limit after phonemization, so values above 400 may cause synthesis failures. Text longer than 400 characters is auto-split regardless of `split_text`.
+    *   `speed`: Speech speed multiplier (0.25–4.0).
 *   **Response:** Streaming audio file (`audio/wav`, `audio/mp3`, etc.).
 
 ### OpenAI-Compatible Endpoint: `/v1/audio/speech`
@@ -515,6 +522,14 @@ All server settings are managed in the `config.yaml` file. It's created automati
     *   Check your internet connection. Models are downloaded from Hugging Face Hub.
     *   Try clearing the `model_cache` directory and restarting.
     *   Large models (Mini 0.1 at ~170MB) may take several minutes on slower connections.
+*   **MP3 encoding fails ("Failed to encode audio to mp3"):**
+    *   PyDub requires a system `lame` encoder for MP3 export. If missing, the server falls back to `lameenc` (pure-Python LAME), which is included in the dependencies.
+    *   Ensure `lameenc` is installed: `pip install lameenc`.
+    *   On Windows, PyDub's `ffmpeg` warning at startup is harmless for MP3/WAV/Opus encoding.
+*   **Long text generation fails ("Non-zero status code returned while running Expand node"):**
+    *   The KittenTTS model has a 512-token maximum sequence length. Text that phonemizes to more than 512 tokens will fail.
+    *   Keep `chunk_size` at 400 or below. The server auto-splits text longer than 400 characters to stay within this limit.
+    *   Error signature: `LeftShape: {1,512}, RightShape: {1,N}` where N > 512.
 
 ## 🙏 Acknowledgements & Credits
 

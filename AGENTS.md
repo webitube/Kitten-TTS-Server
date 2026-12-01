@@ -73,7 +73,8 @@ ui/                # Static web UI (served as files, no build step)
 
 ### Audio Pipeline
 - Engine outputs float32 numpy arrays at native sample rate.
-- `utils.py` handles: resampling (librosa), speed adjustment (pitch-preserving via torchaudio or basic), format encoding (WAV/MP3/Opus via PyDub/soundfile), chunk concatenation with crossfade + 200ms silence.
+- `utils.py` handles: resampling (librosa), speed adjustment (pitch-preserving via torchaudio or basic), format encoding (WAV/MP3/Opus via PyDub/soundfile/lameenc), chunk concatenation with crossfade + 200ms silence.
+- MP3 encoding: PyDub is tried first (requires system `lame` encoder); falls back to `lameenc` (pure-Python) if PyDub fails. `lameenc` is a required dependency.
 - Output format and sample rate from `config.yaml` (`audio_output.format`, `audio_output.sample_rate`).
 
 ## Running the Server
@@ -102,9 +103,9 @@ Default URL: `http://localhost:8005`
 
 - **Core**: fastapi, uvicorn, onnxruntime, numpy, soundfile, huggingface_hub
 - **Phonemes**: phonemizer, misaki[en], espeakng_loader (requires system eSpeak NG)
-- **Audio**: pydub, librosa, torchaudio, torch, praat-parselmouth
+- **Audio**: pydub, lameenc, librosa, torchaudio, torch, praat-parselmouth
 - **Utils**: PyYAML, python-multipart, aiofiles, watchdog, requests, tqdm
-- **GPU**: See `requirements-nvidia.txt` (onnxruntime-gpu, torch with CUDA)
+- **GPU**: See `requirements-nvidia.txt` (onnxruntime-gpu, torch with CUDA). ONNX Runtime GPU also requires **cuDNN 9.x** and **CUDA 12.x** installed system-wide (see `DEVOPS.md` Section 2.3). Without cuDNN, the CUDA provider fails to load and the server falls back to CPU.
 
 ## Gotchas
 
@@ -114,6 +115,9 @@ Default URL: `http://localhost:8005`
 - `config.yaml` `ui_state` is written by the browser, not by the agent — don't assume it reflects your changes.
 - The `outputs/` directory is mounted as static files at `/outputs` for direct file access.
 - Model files are cached in `model_cache/` (HuggingFace hub downloads).
+- The KittenTTS model has a **512-token maximum sequence length**. Text chunks are limited to 400 characters to stay safely under this limit after phonemization. Long text is auto-split even when `split_text` is disabled.
+- MP3 encoding requires either a system `lame` encoder or the `lameenc` Python package. `lameenc` is the fallback and is included in requirements.
+- ONNX Runtime CUDA provider warnings (Memcpy nodes, ScatterND) are informational, not errors — the model runs correctly on CUDA.
 
 ## File Editing Notes
 

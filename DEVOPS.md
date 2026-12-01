@@ -42,6 +42,12 @@ sudo apt update && sudo apt install -y espeak-ng
 For GPU acceleration on Windows/Linux:
 1. Install the latest NVIDIA driver from [nvidia.com/drivers](https://www.nvidia.com/drivers)
 2. Verify with `nvidia-smi`
+3. Install **cuDNN 9.x** (required by ONNX Runtime GPU):
+   - Download from [NVIDIA cuDNN](https://developer.nvidia.com/cudnn/downloads) (requires free NVIDIA developer account)
+   - **Windows:** Extract and copy `cudnn64_9.dll` from `bin/x64/` to a directory on your system `PATH` (e.g., `C:\Windows\System32` or alongside your Python installation)
+   - **Linux:** Copy `libcudnn.so.9*` files from `lib/x64/` to `/usr/lib/x86_64-linux-gnu/` and run `sudo ldconfig`
+   - **Docker:** The NVIDIA CUDA container images include cuDNN by default
+   - Verify cuDNN is on your `PATH` before starting the server; ONNX Runtime will fail to load the CUDA provider without it (error: `cudnn64_9.dll` missing)
 
 ---
 
@@ -83,6 +89,8 @@ pip install onnxruntime-gpu
 pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
 pip install -r requirements-nvidia.txt
 ```
+
+> **Note:** ONNX Runtime GPU also requires **cuDNN 9.x** and **CUDA 12.x** to be installed system-wide (see Section 2.3). Without cuDNN, the CUDA provider will fail to load and the server will fall back to CPU.
 
 **Verify GPU detection:**
 ```bash
@@ -290,6 +298,8 @@ curl -X POST http://localhost:8005/v1/audio/speech \
 | Symptom | Fix |
 |---------|-----|
 | `CUDA available: False` | Reinstall GPU deps (Section 3.4); verify `nvidia-smi` works |
+| `cudnn64_9.dll` missing / CUDA provider fails | Install cuDNN 9.x and ensure its `bin` directory is on `PATH` (Section 2.3). ONNX Runtime GPU requires cuDNN 9.* and CUDA 12.* |
+| ONNX Runtime CUDA warnings (Memcpy nodes, ScatterND) | Informational only — the model runs correctly on CUDA. These warnings can be suppressed with `session_options.log_severity_level=1` |
 | Port 8005 in use | Change `server.port` in `config.yaml` |
 | Model fails to load | Check `logs/tts_server.log`; delete `model_cache/` and restart |
 | eSpeak NG not found | Reinstall eSpeak NG; restart terminal |
