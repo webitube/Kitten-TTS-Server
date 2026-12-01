@@ -31,4 +31,3 @@ echo.
 
 REM Start the server
 python server.py
-pause
