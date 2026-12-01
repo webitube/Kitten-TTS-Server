@@ -41,6 +41,19 @@ except ImportError:
         "and pitch-preserving speed adjustment will be limited. Speed adjustment will fall back to basic method if enabled."
     )
 
+# Optional import for lameenc (pure-Python LAME MP3 encoder, fallback when system lame is missing)
+try:
+    import lameenc
+
+    LAMEENC_AVAILABLE = True
+    logger.info("lameenc library found and will be used for MP3 encoding fallback.")
+except ImportError:
+    LAMEENC_AVAILABLE = False
+    logger.warning(
+        "lameenc library not found. MP3 encoding may fail if system lame encoder is not installed. "
+        "Install with: pip install lameenc"
+    )
+
 # Optional import for Parselmouth (for unvoiced segment detection)
 try:
     import parselmouth
@@ -336,13 +349,32 @@ def encode_audio(
         elif output_format == "mp3":
             audio_clipped = np.clip(audio_array, -1.0, 1.0)
             audio_int16 = (audio_clipped * 32767).astype(np.int16)
-            audio_segment = AudioSegment(
-                audio_int16.tobytes(),
-                frame_rate=sample_rate,
-                sample_width=2,
-                channels=1,
-            )
-            audio_segment.export(output_buffer, format="mp3")
+            try:
+                audio_segment = AudioSegment(
+                    audio_int16.tobytes(),
+                    frame_rate=rate_to_write,
+                    sample_width=2,
+                    channels=1,
+                )
+                audio_segment.export(output_buffer, format="mp3")
+            except Exception as e_pydub:
+                # PyDub MP3 export requires system lame encoder. Fall back to lameenc if available.
+                if LAMEENC_AVAILABLE:
+                    logger.warning(
+                        f"PyDub MP3 export failed ({e_pydub}). Falling back to lameenc."
+                    )
+                    output_buffer = io.BytesIO()
+                    encoder = lameenc.Encoder()
+                    encoder.set_channels(1)
+                    encoder.set_in_sample_rate(rate_to_write)
+                    encoder.set_bit_rate(192)
+                    encoder.set_quality(2)
+                    mp3_data = encoder.encode(audio_int16.tobytes())
+                    mp3_data += encoder.flush()
+                    output_buffer.write(mp3_data)
+                    output_buffer.seek(0)
+                else:
+                    raise
 
         else:
             logger.error(

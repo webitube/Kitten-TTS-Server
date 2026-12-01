@@ -41,8 +41,8 @@ class CustomTTSRequest(BaseModel):
     chunk_size: Optional[int] = Field(
         120,
         ge=50,
-        le=500,
-        description="Approximate target character length for text chunks when splitting is enabled (50-500).",
+        le=400,
+        description="Approximate target character length for text chunks when splitting is enabled (50-400).",
     )
 
     # Embed generation parameters directly

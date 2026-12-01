@@ -25,6 +25,7 @@ inflect
 tqdm
 hf-transfer
 pydub
+lameenc
 librosa
 praat-parselmouth
 torch

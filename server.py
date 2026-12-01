@@ -524,15 +524,27 @@ async def custom_tts_endpoint(
     final_output_sample_rate = get_audio_sample_rate()
     engine_output_sample_rate: Optional[int] = None
 
+    # Maximum safe chunk size to stay within the model's 512-token limit
+    MAX_SAFE_CHUNK_SIZE = 400
+
     if request.split_text and len(request.text) > (
         request.chunk_size * 1.5 if request.chunk_size else 120 * 1.5
     ):
-        chunk_size_to_use = (
-            request.chunk_size if request.chunk_size is not None else 120
+        chunk_size_to_use = min(
+            request.chunk_size if request.chunk_size is not None else 120,
+            MAX_SAFE_CHUNK_SIZE,
         )
         logger.info(f"Splitting text into chunks of size ~{chunk_size_to_use}.")
         text_chunks = utils.chunk_text_by_sentences(request.text, chunk_size_to_use)
         perf_monitor.record(f"Text split into {len(text_chunks)} chunks")
+    elif len(request.text) > MAX_SAFE_CHUNK_SIZE:
+        # Auto-split long text even when splitting is disabled to avoid model token limit
+        logger.info(
+            f"Text length ({len(request.text)}) exceeds safe limit ({MAX_SAFE_CHUNK_SIZE}). "
+            f"Auto-splitting into chunks of size ~{MAX_SAFE_CHUNK_SIZE}."
+        )
+        text_chunks = utils.chunk_text_by_sentences(request.text, MAX_SAFE_CHUNK_SIZE)
+        perf_monitor.record(f"Text auto-split into {len(text_chunks)} chunks")
     else:
         text_chunks = [request.text]
         logger.info(

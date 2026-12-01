@@ -983,7 +983,14 @@ document.addEventListener('DOMContentLoaded', async function () {
             });
             if (!response.ok) {
                 const errorResult = await response.json().catch(() => ({ detail: `HTTP error ${response.status}` }));
-                throw new Error(errorResult.detail || 'TTS generation failed.');
+                let errorMsg;
+                if (Array.isArray(errorResult.detail)) {
+                    // FastAPI validation errors (422) return detail as an array
+                    errorMsg = errorResult.detail.map(e => e.msg || JSON.stringify(e)).join('; ');
+                } else {
+                    errorMsg = errorResult.detail || `HTTP error ${response.status}`;
+                }
+                throw new Error(errorMsg);
             }
             const audioBlob = await response.blob();
             const endTime = performance.now();
