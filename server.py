@@ -204,6 +204,12 @@ else:
         f"Vendor directory not found at '{ui_static_path}' /vendor. Wavesurfer might not load."
     )
 
+# Serve UI static assets (icons, images) from '/static/*'
+if (ui_static_path / "static").is_dir():
+    app.mount(
+        "/static", StaticFiles(directory=ui_static_path / "static"), name="ui_static_images"
+    )
+
 
 @app.get("/styles.css", include_in_schema=False)
 async def get_main_styles():

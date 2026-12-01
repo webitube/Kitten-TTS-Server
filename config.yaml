@@ -23,9 +23,12 @@ audio_output:
   format: wav
   sample_rate: 24000
 ui_state:
-  last_text: The KittenTTS model serves as an excellent alternative to Piper TTS for
-    fast generation on limited compute and edge devices like Raspberry Pi 5.
-  last_voice: Bruno
+  last_text: 'Are you tired of slow, unreliable connections? Upgrade today to Quantum
+    Fiber, the fastest internet in the galaxy! Experience seamless streaming, lag-free
+    gaming, and instant downloads. Call now!
+
+    '
+  last_voice: Kiki
   last_chunk_size: 200
   last_split_text_enabled: true
   hide_chunk_warning: false

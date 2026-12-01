@@ -716,7 +716,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         audioPlayerContainer.innerHTML = `
             <div class="audio-player-card">
-                <div class="p-6 sm:p-8">
+                <div class="p-6 sm:p-8" style="padding-top: 0px;">
                     <h2 class="card-header">Generated Audio</h2>
                     <div class="mb-5"><div id="waveform" class="waveform-container"></div></div>
                     <div class="audio-player-controls">
