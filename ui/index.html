@@ -282,6 +282,32 @@
                                                 MP3 is recommended for smaller file sizes (e.g., audiobooks).
                                             </p>
                                         </div>
+                                        <div>
+                                            <label for="trim-silence" class="flex items-center cursor-pointer text-sm label-base select-none">
+                                                <input type="checkbox" id="trim-silence" name="trim_silence" checked
+                                                    class="mr-2 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:focus:ring-offset-slate-800 dark:checked:bg-indigo-500 dark:checked:border-indigo-500">
+                                                Trim Silence
+                                            </label>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                                                Remove leading/trailing silence from output.
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <label for="silence-threshold-db" class="label-base">
+                                                Silence Threshold (<span id="silence-threshold-value"
+                                                    class="font-semibold tabular-nums">-40</span> dB)
+                                            </label>
+                                            <input type="number" id="silence-threshold-db" name="silence_threshold_db"
+                                                min="-80" max="-10" step="1" value="-40" class="input-base w-36">
+                                        </div>
+                                        <div>
+                                            <label for="silence-padding-ms" class="label-base">
+                                                Silence Padding (<span id="silence-padding-value"
+                                                    class="font-semibold tabular-nums">50</span> ms)
+                                            </label>
+                                            <input type="number" id="silence-padding-ms" name="silence_padding_ms"
+                                                min="0" max="500" step="10" value="50" class="input-base w-36">
+                                        </div>
                                         <div class="col-span-1 md:col-span-2 mt-4 flex items-center gap-4">
                                             <button id="save-gen-defaults-btn" type="button" class="btn-settings">Save
                                                 Generation Parameters</button>

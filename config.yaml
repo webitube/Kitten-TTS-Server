@@ -20,11 +20,11 @@ generation_defaults:
   language: en
   speed_factor: 1.1
 audio_output:
-  format: wav
+  format: mp3
   sample_rate: 24000
   trim_silence: true
-  silence_threshold_db: -40.0
-  silence_padding_ms: 50
+  silence_threshold_db: -40
+  silence_padding_ms: 25
 ui_state:
   last_text: 'The Azra Gambit
 

@@ -53,6 +53,19 @@ class CustomTTSRequest(BaseModel):
         None, description="Overrides default language if provided."
     )
 
+    # Silence trimming parameters (override config values if provided)
+    trim_silence: Optional[bool] = Field(
+        None, description="Whether to trim leading/trailing silence. Overrides config if provided."
+    )
+    silence_threshold_db: Optional[float] = Field(
+        None, ge=-80.0, le=-10.0,
+        description="Silence threshold in dBFS for trimming. Overrides config if provided."
+    )
+    silence_padding_ms: Optional[int] = Field(
+        None, ge=0, le=500,
+        description="Padding to keep at start/end after trimming (ms). Overrides config if provided."
+    )
+
 
 class ErrorResponse(BaseModel):
     """Standard error response model for API errors."""

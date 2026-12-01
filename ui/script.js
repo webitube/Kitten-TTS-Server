@@ -66,6 +66,11 @@ document.addEventListener('DOMContentLoaded', async function () {
     const languageSelectContainer = document.getElementById('language-select-container');
     const languageSelect = document.getElementById('language');
     const outputFormatSelect = document.getElementById('output-format');
+    const trimSilenceCheckbox = document.getElementById('trim-silence');
+    const silenceThresholdInput = document.getElementById('silence-threshold-db');
+    const silenceThresholdValue = document.getElementById('silence-threshold-value');
+    const silencePaddingInput = document.getElementById('silence-padding-ms');
+    const silencePaddingValue = document.getElementById('silence-padding-value');
     const saveGenDefaultsBtn = document.getElementById('save-gen-defaults-btn');
     const genDefaultsStatus = document.getElementById('gen-defaults-status');
     const serverConfigForm = document.getElementById('server-config-form');
@@ -589,6 +594,18 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (outputFormatSelect) outputFormatSelect.value = currentConfig?.audio_output?.format || 'mp3';
         if (hideGenerationWarningCheckbox) hideGenerationWarningCheckbox.checked = hideGenerationWarning;
 
+        // Load silence trimming settings
+        const audioOutput = currentConfig.audio_output || {};
+        if (trimSilenceCheckbox) trimSilenceCheckbox.checked = audioOutput.trim_silence !== undefined ? audioOutput.trim_silence : true;
+        if (silenceThresholdInput) {
+            silenceThresholdInput.value = audioOutput.silence_threshold_db !== undefined ? audioOutput.silence_threshold_db : -40;
+            if (silenceThresholdValue) silenceThresholdValue.textContent = silenceThresholdInput.value;
+        }
+        if (silencePaddingInput) {
+            silencePaddingInput.value = audioOutput.silence_padding_ms !== undefined ? audioOutput.silence_padding_ms : 50;
+            if (silencePaddingValue) silencePaddingValue.textContent = silencePaddingInput.value;
+        }
+
         if (textArea && !textArea.value && appPresets && appPresets.length > 0) {
             const defaultPreset = appPresets.find(p => p.name === "Standard Narration") || appPresets[0];
             if (defaultPreset) applyPreset(defaultPreset, false);
@@ -612,6 +629,19 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
         if (languageSelect) languageSelect.addEventListener('change', debouncedSaveState);
         if (outputFormatSelect) outputFormatSelect.addEventListener('change', debouncedSaveState);
+        if (trimSilenceCheckbox) trimSilenceCheckbox.addEventListener('change', debouncedSaveState);
+        if (silenceThresholdInput) {
+            silenceThresholdInput.addEventListener('input', () => {
+                if (silenceThresholdValue) silenceThresholdValue.textContent = silenceThresholdInput.value;
+            });
+            silenceThresholdInput.addEventListener('change', debouncedSaveState);
+        }
+        if (silencePaddingInput) {
+            silencePaddingInput.addEventListener('input', () => {
+                if (silencePaddingValue) silencePaddingValue.textContent = silencePaddingInput.value;
+            });
+            silencePaddingInput.addEventListener('change', debouncedSaveState);
+        }
 
         // Model management listeners
         if (modelSelect) modelSelect.addEventListener('change', handleModelSelectChange);
@@ -1170,17 +1200,24 @@ document.addEventListener('DOMContentLoaded', async function () {
                 speed: parseFloat(speedSlider.value),
                 language: languageSelect.value
             };
+            const audioOutputParams = {
+                format: outputFormatSelect.value,
+                trim_silence: trimSilenceCheckbox ? trimSilenceCheckbox.checked : true,
+                silence_threshold_db: silenceThresholdInput ? parseFloat(silenceThresholdInput.value) || -40 : -40,
+                silence_padding_ms: silencePaddingInput ? parseInt(silencePaddingInput.value) || 50 : 50
+            };
             updateConfigStatus(saveGenDefaultsBtn, genDefaultsStatus, 'Saving generation defaults...', 'info', 0, false);
             try {
                 const response = await fetch(`${API_BASE_URL}/save_settings`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ generation_defaults: genParams })
+                    body: JSON.stringify({ generation_defaults: genParams, audio_output: audioOutputParams })
                 });
                 const result = await response.json();
                 if (!response.ok) throw new Error(result.detail || 'Failed to save generation defaults');
                 updateConfigStatus(saveGenDefaultsBtn, genDefaultsStatus, result.message || 'Generation defaults saved.', 'success', 5000);
                 if (currentConfig.generation_defaults) Object.assign(currentConfig.generation_defaults, genParams);
+                if (currentConfig.audio_output) Object.assign(currentConfig.audio_output, audioOutputParams);
             } catch (error) {
                 console.error('Error saving generation defaults:', error);
                 updateConfigStatus(saveGenDefaultsBtn, genDefaultsStatus, `Error: ${error.message}`, 'error', 0);

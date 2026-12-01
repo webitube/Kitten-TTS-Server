@@ -664,13 +664,16 @@ async def custom_tts_endpoint(
         )
 
     # Trim leading/trailing silence from the final audio
-    if get_trim_silence_enabled():
+    trim_enabled = request.trim_silence if request.trim_silence is not None else get_trim_silence_enabled()
+    if trim_enabled:
+        threshold_db = request.silence_threshold_db if request.silence_threshold_db is not None else get_silence_threshold_db()
+        padding_ms = request.silence_padding_ms if request.silence_padding_ms is not None else get_silence_padding_ms()
         original_len = len(final_audio_np)
         final_audio_np = utils.trim_lead_trail_silence(
             audio_array=final_audio_np,
             sample_rate=engine_output_sample_rate,
-            silence_threshold_db=get_silence_threshold_db(),
-            padding_ms=get_silence_padding_ms(),
+            silence_threshold_db=threshold_db,
+            padding_ms=padding_ms,
         )
         if len(final_audio_np) < original_len:
             trimmed_ms = (original_len - len(final_audio_np)) / engine_output_sample_rate * 1000
